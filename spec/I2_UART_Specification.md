@@ -1,260 +1,280 @@
-# I2 – 16550-Compatible UART Specification
+# I2 – 16550-Compatible UART
 
-**Project:** SSA IIT Bombay Winter Project  
-**Module:** I2 – UART  
-**Version:** 1.0  
-**Status:** Week 1 Specification
+**SSA IIT Bombay Winter Project**  
+**Week 1 – Specification**
 
----
+## 1. Introduction
 
-## 1. Project Overview
+The aim of this project is to develop a UART based on the programming model of the standard 16550 UART. The main idea is to maintain the familiar register interface so that software interacting with the UART can use the standard 16550 register layout.
 
-The objective of I2 is to specify a UART (Universal Asynchronous Receiver/Transmitter) whose software-visible register interface follows the standard 16550 programming model.
+The original project brief includes a UART with 16-byte transmit and receive FIFOs, configurable baud rate, interrupt support and an internal loopback mode.
 
-The design includes:
-- A 16550-compatible register map.
-- Divisor latches for baud-rate configuration.
-- 16-byte transmit and receive FIFOs.
-- Configurable serial data format.
-- Interrupt identification and handling.
-- Internal loopback functionality.
-
-**Current scope note:** Hardware implementation and the Vivado-based FPGA flow have reportedly been removed from the project scope. This document therefore establishes the UART's software-visible specification. The revised implementation and verification requirements must be confirmed with the project mentor.
+The hardware implementation and Vivado flow have reportedly been removed from the current project scope. This document therefore focuses on the UART specification and its software-visible behaviour. Any changes to the original requirements will need to be confirmed with the project mentor.
 
 ## 2. Register Map
 
-The UART uses a 3-bit register address, providing eight register offsets. The Divisor Latch Access Bit (DLAB), located at bit 7 of the Line Control Register (LCR), selects between normal registers and divisor latches.
+The UART has eight register addresses, selected using a 3-bit address bus. Some registers share the same address. Their accessibility depends on the Divisor Latch Access Bit (DLAB), which is bit 7 of the Line Control Register.
 
 | Offset | DLAB | Register | Access | Reset value |
 |---|---|---|---|---|
 | 0 | 0 | RBR | Read | N/A |
 | 0 | 0 | THR | Write | N/A |
-| 0 | 1 | DLL | Read/Write | To be defined |
+| 0 | 1 | DLL | Read/Write | To be decided |
 | 1 | 0 | IER | Read/Write | 0x00 |
-| 1 | 1 | DLM | Read/Write | To be defined |
+| 1 | 1 | DLM | Read/Write | To be decided |
 | 2 | X | IIR | Read | 0x01 |
 | 2 | X | FCR | Write | 0x00 |
 | 3 | X | LCR | Read/Write | 0x00 |
 | 4 | X | MCR | Read/Write | 0x00 |
 | 5 | X | LSR | Read | 0x60 |
 | 6 | X | MSR | Read | xxxx0000 |
-| 7 | X | SCR | Read/Write | To be defined |
+| 7 | X | SCR | Read/Write | To be decided |
 
-### 2.1 Register descriptions
+### 2.1 Register descriptions and important bits
 
-**RBR – Receiver Buffer Register**
-- Holds received data.
-- Reading removes the next available byte from the receive FIFO.
+**RBR and THR – Receiver Buffer and Transmitter Holding Registers**
 
-**THR – Transmitter Holding Register**
-- Accepts data for transmission.
-- Writing places data into the transmit FIFO.
+RBR is used to read received data, while THR is used to write data for transmission. Both are connected to their respective FIFOs.
 
 **DLL and DLM – Divisor Latches**
-- Store the lower and upper bytes of the baud-rate divisor.
-- Accessible when DLAB = 1.
+
+These two registers store the baud-rate divisor. DLL contains the lower eight bits and DLM contains the upper eight bits. They are accessed when DLAB is set.
 
 **IER – Interrupt Enable Register**
-- Enables receive-data-available interrupt.
-- Enables transmitter-holding-register-empty interrupt.
-- Enables receiver-line-status interrupt.
+
+The following three interrupt sources need to be supported:
+
+| Bit | Description |
+|---|---|
+| 0 | Received Data Available interrupt enable |
+| 1 | Transmitter Holding Register Empty interrupt enable |
+| 2 | Receiver Line Status interrupt enable |
+
+Reset value: `0x00`.
 
 **IIR – Interrupt Identification Register**
-- Identifies the highest-priority pending interrupt.
-- Reports FIFO status.
-- Reset value: 0x01.
+
+IIR indicates whether an interrupt is pending and identifies its source. It also reports FIFO status.
+
+Reset value: `0x01`.
 
 **FCR – FIFO Control Register**
-- Enables FIFO operation.
-- Resets receive and transmit FIFOs.
-- Selects receive FIFO trigger levels of 1, 4, 8, or 14 bytes.
 
-**LCR – Line Control Register**
-- Configures data length.
-- Enables and selects parity.
-- Configures the stop bit.
-- Controls DLAB.
+FCR controls FIFO operation. Its important controls include FIFO enable, receive FIFO reset, transmit FIFO reset and receive trigger-level selection.
 
-**MCR – Modem Control Register**
-- Implements the internal loopback control bit.
-- Other modem output bits are limited to readback behaviour.
-
-**LSR – Line Status Register**
-- Reports data-ready status.
-- Reports overrun, parity, framing and break errors.
-- Reports transmitter-holding-register-empty and transmitter-empty status.
-
-**MSR – Modem Status Register**
-- Reflects the appropriate MCR signals in loopback mode.
-- External modem inputs are outside the required scope.
-
-**SCR – Scratch Register**
-- General-purpose 8-bit read/write register.
-
-## 3. FIFO Specification
-
-The UART contains:
-- Receive FIFO: 16 bytes.
-- Transmit FIFO: 16 bytes.
-
-Required receive FIFO trigger levels:
-
-| Trigger selection | Trigger level |
-|---|---:|
+| Bits 7–6 | Receive trigger level |
+|---|---|
 | 00 | 1 byte |
 | 01 | 4 bytes |
 | 10 | 8 bytes |
 | 11 | 14 bytes |
 
-The FCR provides FIFO enable and FIFO reset controls.
+Reset value: `0x00`.
 
-If the receive FIFO is full, an additional incoming byte must set the overrun error indication.
+**LCR – Line Control Register**
 
-## 4. Serial Data Format
+LCR controls the serial data format and register banking.
 
-The required baseline configuration is:
+| Bit(s) | Function |
+|---|---|
+| 1–0 | Word length selection |
+| 2 | Stop-bit selection |
+| 3 | Parity enable |
+| 4 | Even parity selection |
+| 5 | Stick parity |
+| 6 | Break control |
+| 7 | DLAB |
 
-| Parameter | Supported configuration |
+The baseline project requires 8 data bits, no/even/odd parity and one stop bit.
+
+Reset value: `0x00`.
+
+**MCR – Modem Control Register**
+
+MCR contains the loopback control bit. The other modem-control signals only need the readback behaviour specified in the original brief.
+
+Reset value: `0x00`.
+
+**LSR – Line Status Register**
+
+LSR provides information about received data and transmitter status. It also reports transmission and reception errors.
+
+| Bit | Function |
+|---|---|
+| 0 | Data Ready |
+| 1 | Overrun Error |
+| 2 | Parity Error |
+| 3 | Framing Error |
+| 4 | Break Interrupt |
+| 5 | Transmitter Holding Register Empty |
+| 6 | Transmitter Empty |
+| 7 | FIFO Error |
+
+Reset value: `0x60`.
+
+**MSR – Modem Status Register**
+
+In loopback mode, MSR reflects the appropriate MCR signals. External modem inputs are outside the required scope.
+
+Reset value: `xxxx0000`.
+
+**SCR – Scratch Register**
+
+SCR is a general-purpose 8-bit read/write register used for testing the register interface. Its reset value is to be decided and documented.
+
+## 3. FIFO Requirements
+
+The UART is expected to have two independent FIFOs:
+
+- A 16-byte receive FIFO.
+- A 16-byte transmit FIFO.
+
+The receive FIFO must support trigger levels of 1, 4, 8 and 14 bytes. These levels are selected through FCR.
+
+If another byte arrives when the receive FIFO is already full, the UART must indicate an overrun error. The existing 16 bytes should remain intact.
+
+## 4. Serial Communication Format
+
+The required configurations are:
+
+| Parameter | Required configuration |
 |---|---|
 | Data bits | 8 |
-| Parity | None, even, odd |
+| Parity | None, even or odd |
 | Stop bits | 1 |
-| Transmission order | Least significant bit first |
+| Bit order | Least significant bit first |
 | Loopback | Supported |
 
-Two stop bits and 5–7 data bits are extensions beyond the baseline specification.
+Support for 5–7 data bits and two stop bits is listed as an extension in the original brief, rather than a baseline requirement.
 
-## 5. Baud-Rate Configuration
+## 5. Baud-Rate Calculation
 
-The 16550 baud-rate divisor convention is:
+The 16550 uses the following relationship between the input clock, baud rate and divisor:
 
-Divisor = Input Clock / (16 × Desired Baud Rate)
+**Divisor = Input Clock / (16 × Baud Rate)**
 
-For a reference input clock of 100 MHz:
+For the 100 MHz clock specified in the original project brief, the expected values are:
 
-| Desired baud rate | Divisor | Actual baud rate | Error |
-|---:|---:|---:|---:|
+| Baud rate | Divisor | Actual baud rate | Error |
+|---|---:|---:|---:|
 | 115200 | 54 | 115741 | +0.47% |
 | 230400 | 27 | 231481 | +0.47% |
-| 921600 (stretch) | 7 | 892857 | -3.12% |
+| 921600 | 7 | 892857 | -3.12% |
 
-The required original hardware test rates were 115200 and 230400 baud. The 921600 baud configuration is a stretch goal.
+The first two baud rates are the original required hardware test configurations. The 921600 baud case is a stretch goal.
 
-**Scope note:** The 100 MHz reference clock and these hardware test targets originate from the original project brief. Their applicability to the revised software-only project should be confirmed.
+Since the hardware scope has reportedly changed, the relevance of the 100 MHz clock assumption should be confirmed.
 
 ## 6. Register Bus Interface
 
-The original specification describes a synchronous register bus with:
+The original specification describes a synchronous bus for accessing the UART registers.
 
-| Signal | Width | Description |
+| Signal | Width | Purpose |
 |---|---:|---|
-| Address | 3 bits | Selects one of eight register offsets |
-| Write data | 8 bits | Data supplied during a write |
-| Read data | 8 bits | Data returned during a read |
-| Write strobe | 1 bit | Indicates a write operation |
-| Read strobe | 1 bit | Indicates a read operation |
-| Interrupt | 1 bit | Indicates a pending enabled interrupt |
+| Address | 3 bits | Selects a register |
+| Write Data | 8 bits | Data written to a register |
+| Read Data | 8 bits | Data returned by a register |
+| Write Strobe | 1 bit | Indicates a write operation |
+| Read Strobe | 1 bit | Indicates a read operation |
+| Interrupt | 1 bit | Indicates an enabled pending interrupt |
 
-### 6.1 Proposed bus transaction convention
+### 6.1 Proposed bus operation
 
-The original brief does not fully define strobe polarity, read latency or exact sampling edges. The following is a proposed synchronous convention and must be confirmed before RTL implementation.
+The following transaction sequence is proposed for documenting the interface:
 
-**Write transaction:**
-1. Address and write data are presented.
-2. Write strobe is asserted.
-3. The UART samples the address and data on the active clock edge.
-4. Write strobe is deasserted.
+For a write:
+1. The master places the register address and data on the bus.
+2. The write strobe is asserted.
+3. The UART samples the address and data on the rising clock edge.
+4. The write strobe is deasserted.
 
-**Read transaction:**
-1. Address is presented.
-2. Read strobe is asserted.
-3. Read data is made available according to the agreed synchronous read timing.
-4. Read strobe is deasserted.
+For a read:
+1. The master places the register address on the bus.
+2. The read strobe is asserted.
+3. The UART makes the selected register data available.
+4. The master samples the read data.
+5. The read strobe is deasserted.
 
+The original brief does not specify the exact strobe polarity or read-data latency. The convention above is therefore a proposal and needs confirmation before implementation.
 
-### 6.2 Register Bus Timing Waveform
+### 6.2 Illustrative bus timing waveform
 
-The following waveform illustrates the proposed synchronous register bus timing. It assumes that write and read strobes are active-high and that transactions are sampled on the rising edge of the clock.
+The following waveform shows a write transaction followed by a read transaction.
 
+```text
+Time       T0       T1       T2       T3       T4       T5
 
-             T0       T1       T2       T3       T4       T5
 CLK       ___/‾‾\___/‾‾\___/‾‾\___/‾‾\___/‾‾\___/‾‾\___
+
 ADDR      ----X WRITE X--------X READ X------------------
+
 WR_STB    _________/‾‾‾‾\________________________________
+
 RD_STB    ________________________/‾‾‾‾‾‾‾‾\____________
+
 WR_DATA   ----X DATA X-----------------------------------
+
 RD_DATA   ------------------------------X VALID X--------
+```
 
+This is an illustrative waveform based on the proposed transaction convention, not a confirmed timing contract. The exact read-data latency and sampling edge remain to be finalised.
 
-**Write transaction:**
-1. The master places a valid address and write data on the bus.
-2. The master asserts `WR_STB`.
-3. The UART samples the address and write data on the rising clock edge.
-4. The master deasserts `WR_STB`.
+## 7. Interrupt Handling
 
-**Read transaction:**
-1. The master places a valid address on the bus.
-2. The master asserts `RD_STB`.
-3. The UART makes the selected register's data available.
-4. The master samples the read data on the agreed clock edge.
-5. The master deasserts `RD_STB`.
-
-**Timing assumptions:** This is a proposed interface convention, not a confirmed timing specification from the original project brief. Read-data latency, sampling edge and strobe duration must be confirmed with the project mentor before implementation.
-
-## 7. Interrupt Specification
-
-The UART supports three required interrupt sources:
+The UART must support three interrupt sources:
 
 1. Receiver Line Status.
 2. Received Data Available.
 3. Transmitter Holding Register Empty.
 
-The priority order is:
+The priority order specified in the original brief is:
 
 **Receiver Line Status > Received Data Available > Transmitter Holding Register Empty**
 
-The IIR reports the highest-priority pending interrupt. Interrupt generation is controlled by the corresponding IER enable bits.
+IIR is used to identify the highest-priority pending interrupt, while IER controls which interrupt sources are enabled.
 
-## 8. Loopback Mode
+## 8. Loopback Operation
 
-When the loopback bit in the MCR is enabled:
-- Transmitted data is internally routed to the receiver.
-- Received data can be checked without an external serial connection.
-- The serial transmit output remains high.
-- Modem status signals reflect the corresponding MCR bits as defined by the 16550 specification.
+The UART must support an internal loopback mode controlled through MCR.
 
-## 9. Compatibility Statement
+When loopback is enabled, transmitted data is internally routed back to the receiver. This allows the transmit and receive paths to be tested without requiring an external serial connection.
 
-The intended software-visible interface follows the 16550 register programming model.
+The transmit output remains high during loopback, and modem status signals reflect the corresponding control-register bits as described by the 16550 specification.
 
-### Required compatibility features
-- Standard register offsets.
-- DLAB-based register banking.
-- Divisor latch configuration.
+## 9. Compatibility with the 16550
+
+The intention is to follow the standard 16550 register programming model for the features included in this project.
+
+The required features include:
+
+- Standard register offsets and DLAB-based register banking.
+- Baud-rate divisor registers.
 - 16-byte transmit and receive FIFOs.
 - 8-bit data with no, even or odd parity.
 - One stop bit.
-- Required interrupt sources and priority.
+- The three required interrupt sources and their priority.
 - Internal loopback.
 
-### Known deviations and exclusions
-- DMA functionality is excluded.
-- External modem control input/output pins are excluded.
-- RS-232 line drivers are excluded.
-- Extended character formats and character-timeout interrupt are not part of the baseline.
-- Exact bus timing remains subject to confirmation.
-- Full compatibility with an unmodified 16550 driver has not yet been verified.
+The following features are outside the baseline project scope:
 
-The design should be described as **16550-compatible within the implemented register and feature subset**, rather than claiming complete 16550 compatibility.
+- DMA mode.
+- External modem control pins.
+- RS-232 line drivers.
+- Extended character formats.
+- Receive character-timeout interrupt.
 
-## 10. Open Items Requiring Mentor Confirmation
+Therefore, the design should be considered compatible with the required subset of the 16550 interface. Complete compatibility with an unmodified 16550 driver has not yet been demonstrated.
 
-1. Final software-only implementation scope.
-2. Whether the original register bus remains unchanged.
-3. Exact read and write strobe timing.
-4. Reset values for DLL, DLM and SCR.
-5. Whether the original 100 MHz clock assumption remains relevant.
-6. Required software simulation and verification deliverables.
+## 10. Points to Confirm
+
+A few details from the original specification still need clarification, particularly in light of the reported change to the project scope:
+
+1. Whether the original register bus is retained in the software-only version.
+2. The exact read and write transaction timing.
+3. Reset values for DLL, DLM and SCR.
+4. Whether the 100 MHz clock assumption is still relevant.
+5. Which FIFO, interrupt and loopback requirements remain mandatory.
+6. The expected software implementation and verification deliverables.
 
 ---
 
