@@ -177,17 +177,21 @@ The original brief does not fully define strobe polarity, read latency or exact 
 The following waveform illustrates the proposed synchronous register bus timing. It assumes that write and read strobes are active-high and that transactions are sampled on the rising edge of the clock.
 
 ```text
-CLK       ___/‾‾\___/‾‾\___/‾‾\___/‾‾\___/‾‾\___
 
-ADDR      ----X WRITE X--------X READ X------------
+             T0       T1       T2       T3       T4       T5
 
-WR_STB    _________/‾‾‾‾\__________________________
+CLK       ___/‾‾\___/‾‾\___/‾‾\___/‾‾\___/‾‾\___/‾‾\___
 
-RD_STB    ________________________/‾‾‾‾\__________
+ADDR      ----X WRITE X--------X READ X------------------
 
-WR_DATA   ----X DATA X------------------------------
+WR_STB    _________/‾‾‾‾\________________________________
 
-RD_DATA   ------------------------------X VALID X--
+RD_STB    ________________________/‾‾‾‾‾‾‾‾\____________
+
+WR_DATA   ----X DATA X-----------------------------------
+
+RD_DATA   ------------------------------X VALID X--------
+
 ```
 
 **Write transaction:**
