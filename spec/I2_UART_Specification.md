@@ -172,18 +172,36 @@ The original brief does not fully define strobe polarity, read latency or exact 
 3. Read data is made available according to the agreed synchronous read timing.
 4. Read strobe is deasserted.
 
-### 6.2 Illustrative transaction sequence
 
-| Clock edge | Address | Write strobe | Read strobe | Operation |
-|---|---|---|---|---|
-| T0 | Stable | 0 | 0 | Idle |
-| T1 | Valid | 1 | 0 | Write sampled |
-| T2 | Stable | 0 | 0 | Idle |
-| T3 | Valid | 0 | 1 | Read requested |
-| T4 | Valid | 0 | 1 | Read data available (proposed) |
-| T5 | Stable | 0 | 0 | Idle |
+### 6.2 Register Bus Timing Waveform
 
-This table is illustrative, not a confirmed timing contract. Exact bus timing must be agreed upon before implementation.
+The following waveform illustrates the proposed synchronous register bus timing. It assumes that write and read strobes are active-high and that transactions are sampled on the rising edge of the clock.
+
+```text
+             T0       T1       T2       T3       T4       T5
+CLK       ___/‾‾\___/‾‾\___/‾‾\___/‾‾\___/‾‾\___/‾‾\___
+
+ADDR      ----X WRITE X--------X  READ X------------------
+WR_STB    _________/‾‾‾‾\________________________________
+RD_STB    ________________________/‾‾‾‾‾‾‾‾\____________
+WR_DATA   ----X DATA  X-----------------------------------
+RD_DATA   ------------------------------X VALID X--------
+```
+
+**Write transaction:**
+1. The master places a valid address and write data on the bus.
+2. The master asserts `WR_STB`.
+3. The UART samples the address and write data on the rising clock edge.
+4. The master deasserts `WR_STB`.
+
+**Read transaction:**
+1. The master places a valid address on the bus.
+2. The master asserts `RD_STB`.
+3. The UART makes the selected register's data available.
+4. The master samples the read data on the agreed clock edge.
+5. The master deasserts `RD_STB`.
+
+**Timing assumptions:** This is a proposed interface convention, not a confirmed timing specification from the original project brief. Read-data latency, sampling edge and strobe duration must be confirmed with the project mentor before implementation.
 
 ## 7. Interrupt Specification
 
