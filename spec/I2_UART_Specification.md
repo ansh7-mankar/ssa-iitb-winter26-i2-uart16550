@@ -135,8 +135,6 @@ If another byte arrives when the receive FIFO is already full, the UART must ind
 
 ## 4. Serial Communication Format
 
-The required configurations are:
-
 | Parameter | Required configuration |
 |---|---|
 | Data bits | 8 |
