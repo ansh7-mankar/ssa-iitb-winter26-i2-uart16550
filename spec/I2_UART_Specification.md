@@ -1,4 +1,3 @@
-
 # I2 – 16550-Compatible UART Specification
 
 **Project:** SSA IIT Bombay Winter Project  
@@ -177,7 +176,7 @@ The original brief does not fully define strobe polarity, read latency or exact 
 
 The following waveform illustrates the proposed synchronous register bus timing. It assumes that write and read strobes are active-high and that transactions are sampled on the rising edge of the clock.
 
-
+```text
 CLK       ___/‾‾\___/‾‾\___/‾‾\___/‾‾\___/‾‾\___
 
 ADDR      ----X WRITE X--------X READ X------------
@@ -189,7 +188,7 @@ RD_STB    ________________________/‾‾‾‾\__________
 WR_DATA   ----X DATA X------------------------------
 
 RD_DATA   ------------------------------X VALID X--
-
+```
 
 **Write transaction:**
 1. The master places a valid address and write data on the bus.
