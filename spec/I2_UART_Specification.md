@@ -200,19 +200,19 @@ The original brief does not specify the exact strobe polarity or read-data laten
 The following waveform shows a write transaction followed by a read transaction.
 
 ```text
-Time       T0       T1       T2       T3       T4       T5
+Time          T0     T1     T2     T3     T4     T5
 
 CLK       ___/‾‾\___/‾‾\___/‾‾\___/‾‾\___/‾‾\___/‾‾\___
 
-ADDR      ----X WRITE X--------X READ X------------------
+ADDR      -------WRITE-----X-------- READ---------------
 
-WR_STB    _________/‾‾‾‾\________________________________
+WR_STB    __________/‾‾‾‾‾‾\_____________________________
 
-RD_STB    ________________________/‾‾‾‾‾‾‾‾\____________
+RD_STB    ________________________/‾‾‾‾‾‾\____________
 
-WR_DATA   ----X DATA X-----------------------------------
+WR_DATA   ----X     DATA    X-----------------------------------
 
-RD_DATA   ------------------------------X VALID X--------
+RD_DATA   -------------------------------X VALID X--------
 ```
 
 This is an illustrative waveform based on the proposed transaction convention, not a confirmed timing contract. The exact read-data latency and sampling edge remain to be finalised.
