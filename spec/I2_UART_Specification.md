@@ -235,17 +235,56 @@ The waveform represents the internal register bus and is independent of the seri
 
 ## 7. Interrupt Handling
 
-The UART must support three interrupt sources:
+The UART supports three interrupt sources:
 
-1. Receiver Line Status.
-2. Received Data Available.
-3. Transmitter Holding Register Empty.
+1. Receiver Line Status (RLS).
+2. Received Data Available (RDA).
+3. Transmitter Holding Register Empty (THRE).
 
-The priority order specified in the original brief is:
+The Interrupt Enable Register (IER) controls whether each interrupt source is enabled.
+
+### 7.1 Interrupt Enable Register
+
+| IER bit | Description |
+|---|---|
+| 0 | Received Data Available interrupt enable |
+| 1 | Transmitter Holding Register Empty interrupt enable |
+| 2 | Receiver Line Status interrupt enable |
+
+An interrupt source can generate an interrupt only when its corresponding IER bit is set.
+
+### 7.2 Interrupt Identification Register
+
+IIR identifies the highest-priority pending interrupt.
+
+| IIR bits [3:1] | Interrupt source | Priority |
+|---|---|---|
+| `011` | Receiver Line Status | Highest |
+| `010` | Received Data Available | Second |
+| `001` | Transmitter Holding Register Empty | Third |
+| `111` | No interrupt pending | — |
+
+IIR bit 0 indicates interrupt status:
+- `0`: An interrupt is pending.
+- `1`: No interrupt is pending.
+
+### 7.3 Interrupt Generation and Clearing
+
+| Interrupt source | Generation condition | Clearing condition |
+|---|---|---|
+| Receiver Line Status | An enabled receiver error occurs, including overrun, parity, framing or break error. | Reading the Line Status Register (LSR). |
+| Received Data Available | The RX FIFO occupancy reaches or exceeds the selected receive trigger level. | Reading received data until the FIFO occupancy falls below the selected trigger level. |
+| Transmitter Holding Register Empty | The TX FIFO becomes empty while the THRE interrupt is enabled. | Writing data into the transmit FIFO or reading IIR to acknowledge the interrupt. |
+
+### 7.4 Interrupt Priority and Output
+
+The priority order is:
 
 **Receiver Line Status > Received Data Available > Transmitter Holding Register Empty**
 
-IIR is used to identify the highest-priority pending interrupt, while IER controls which interrupt sources are enabled.
+When multiple enabled interrupt conditions are pending simultaneously, IIR reports only the highest-priority interrupt. Lower-priority conditions remain pending until their respective clearing conditions are satisfied.
+
+The active-high `interrupt` output is asserted whenever at least one enabled interrupt source is pending. It is deasserted when no enabled interrupt condition remains pending.
 
 ## 8. Loopback Operation
 
