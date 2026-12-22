@@ -19,16 +19,20 @@ The UART has eight register addresses, selected using a 3-bit address bus. Some 
 |---|---|---|---|---|
 | 0 | 0 | RBR | Read | N/A |
 | 0 | 0 | THR | Write | N/A |
-| 0 | 1 | DLL | Read/Write | To be decided |
+| 0 | 1 | DLL | Read/Write | 0x00 |
 | 1 | 0 | IER | Read/Write | 0x00 |
-| 1 | 1 | DLM | Read/Write | To be decided |
+| 1 | 1 | DLM | Read/Write | 0x00 |
 | 2 | X | IIR | Read | 0x01 |
 | 2 | X | FCR | Write | 0x00 |
 | 3 | X | LCR | Read/Write | 0x00 |
 | 4 | X | MCR | Read/Write | 0x00 |
 | 5 | X | LSR | Read | 0x60 |
 | 6 | X | MSR | Read | xxxx0000 |
-| 7 | X | SCR | Read/Write | To be decided |
+| 7 | X | SCR | Read/Write | 0x00 |
+
+**Reset-value design decisions**
+
+The DLL, DLM and SCR reset values are selected as 0x00 for this implementation. These values are explicitly documented design choices where the reference specification does not mandate a reset value. The divisor latch can subsequently be programmed through the DLAB-controlled register interface. The scratch register remains fully readable and writable.
 
 ### 2.1 Register descriptions and important bits
 
