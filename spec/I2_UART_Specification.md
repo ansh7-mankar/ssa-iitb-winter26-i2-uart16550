@@ -183,6 +183,10 @@ The original specification describes a synchronous bus for accessing the UART re
 | `rd_stb` | 1 bit | Active-high read strobe; initiates a register read |
 | `interrupt` | 1 bit | Active-high interrupt output indicating an enabled pending interrupt |
 
+**Reset behaviour**
+
+The UART uses a synchronous, active-high reset. When `rst` is asserted, the register block and internal control state are reset on the next rising edge of `clk`. The reset values specified in Section 2 apply after reset.
+
 ### 6.1 Register bus timing and operation
 
 The UART uses a synchronous, active-high register bus controlled by the system clock.
