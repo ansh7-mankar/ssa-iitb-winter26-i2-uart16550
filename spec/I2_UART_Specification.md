@@ -7,7 +7,7 @@
 
 **Implementation Platform and Scope**
 
-The project will be developed using AMD Vivado ML Standard and XSim, targeting an Artix-7 or Zynq-7000 FPGA. The design will follow the complete RTL development flow, including simulation, synthesis, implementation, timing analysis and hardware validation.
+The design will target the AMD Zynq-7000 FPGA device XC7Z010-CLG400-1 using AMD Vivado ML Standard and XSim. The design will follow the complete RTL development flow, including simulation, synthesis, implementation, timing analysis and hardware validation.
 
 If physical board access is unavailable, the simulation fallback specified in the project handbook will be followed, and the limitation will be documented in the final report.
 
@@ -324,9 +324,7 @@ Therefore, the design should be considered compatible with the required subset o
 
 The following project details are pending confirmation from the project mentors:
 
-1. Exact FPGA development board model and device part number.
-2. Availability and access procedure for an online or remote FPGA board.
-3. Board-specific clock frequency and pin assignments, once the target board is confirmed.
+1. Availability and access procedure for an online or remote FPGA board.
 
 The register reset values, internal register-bus protocol and baseline UART functionality are defined in this specification and will be used for RTL implementation.
 
