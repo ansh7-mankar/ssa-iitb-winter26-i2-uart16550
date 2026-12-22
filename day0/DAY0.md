@@ -46,6 +46,23 @@ assign y = a & b;
 endmodule
 ```
 
-A testbench was created to apply all four possible input combinations.
+| a | b | Expected y | Observed y |
+|---|---|---|---|
+| 0 | 0 | 0 | 0 |
+| 0 | 1 | 0 | 0 |
+| 1 | 0 | 0 | 0 |
+| 1 | 1 | 1 | 1 |
 
-| a | b
+**Result:** All four test cases produced the expected outputs in Vivado XSim behavioural simulation.
+
+## 4. Limitations
+
+No physical FPGA development board is being provided for this project. Physical LED testing and UART hardware loopback testing could therefore not be performed during Day 0.
+
+The online FPGA simulation environment and its capabilities remain to be confirmed.
+
+## 5. Conclusion
+
+The development environment was successfully installed and the basic Verilog-to-XSim simulation workflow was verified. The assigned Zynq-7000 device was also recognised by Vivado.
+
+**Day-0 environment verification completed.**
