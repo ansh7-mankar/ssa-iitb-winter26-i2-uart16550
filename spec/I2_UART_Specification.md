@@ -5,11 +5,11 @@
 
 ## 1. Introduction
 
-The aim of this project is to develop a UART based on the programming model of the standard 16550 UART. The main idea is to maintain the familiar register interface so that software interacting with the UART can use the standard 16550 register layout.
+**Implementation Platform and Scope**
 
-The original project brief includes a UART with 16-byte transmit and receive FIFOs, configurable baud rate, interrupt support and an internal loopback mode.
+The project will be developed using AMD Vivado ML Standard and XSim, targeting an Artix-7 or Zynq-7000 FPGA. The design will follow the complete RTL development flow, including simulation, synthesis, implementation, timing analysis and hardware validation.
 
-The hardware implementation and Vivado flow have reportedly been removed from the current project scope. This document therefore focuses on the UART specification and its software-visible behaviour. Any changes to the original requirements will need to be confirmed with the project mentor.
+If physical board access is unavailable, the simulation fallback specified in the project handbook will be followed, and the limitation will be documented in the final report.
 
 ## 2. Register Map
 
