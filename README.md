@@ -2,10 +2,6 @@
 
 SSA IIT Bombay Winter Project – I2 UART implementation and specification.
 
-## Authors
-
-- Ansh Mankar
-
 ## Project Summary
 
 This project aims to develop a 16550-compatible UART with 16-byte transmit and receive FIFOs targeting the AMD Zynq-7000 FPGA (XC7Z010-CLG400-1). The implementation will follow the PC16550D register programming model and support configurable baud rates, interrupt handling, serial communication and internal loopback.
