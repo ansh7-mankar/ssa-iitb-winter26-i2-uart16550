@@ -124,8 +124,11 @@ Reset value: `xxxx0000`.
 
 **SCR – Scratch Register**
 
-SCR is a general-purpose 8-bit read/write register used for testing the register interface. Its reset value is to be decided and documented.
+SCR is an 8-bit general-purpose read/write register used for testing the register interface.
 
+Reset value: `0x00`.
+
+The scratch register is initialised to zero during reset and supports normal read and write operations.
 ## 3. FIFO Requirements
 
 The UART is expected to have two independent FIFOs:
@@ -180,44 +183,51 @@ The original specification describes a synchronous bus for accessing the UART re
 | Read Strobe | 1 bit | Indicates a read operation |
 | Interrupt | 1 bit | Indicates an enabled pending interrupt |
 
-### 6.1 Proposed bus operation
+### 6.1 Register bus timing and operation
 
-The following transaction sequence is proposed for documenting the interface:
+The UART uses a synchronous, active-high register bus controlled by the system clock.
 
-For a write:
-1. The master places the register address and data on the bus.
-2. The write strobe is asserted.
-3. The UART samples the address and data on the rising clock edge.
-4. The write strobe is deasserted.
+**Write transaction:**
 
-For a read:
-1. The master places the register address on the bus.
-2. The read strobe is asserted.
-3. The UART makes the selected register data available.
-4. The master samples the read data.
-5. The read strobe is deasserted.
+1. The master places a valid register address and write data on the bus.
+2. The master asserts `wr_stb`.
+3. On the next rising clock edge, the UART performs the selected register write.
+4. The master deasserts `wr_stb` after the transaction.
 
-The original brief does not specify the exact strobe polarity or read-data latency. The convention above is therefore a proposal and needs confirmation before implementation.
+**Read transaction:**
+
+1. The master places a valid register address on the bus.
+2. The master asserts `rd_stb`.
+3. The UART presents the selected register data on `rdata` while the address and read strobe are stable.
+4. The master samples `rdata` on the rising clock edge.
+5. Any read side effect occurs on that same rising edge.
+6. The master deasserts `rd_stb` after the transaction.
+
+Both strobes are active-high. Simultaneous assertion of `wr_stb` and `rd_stb` is prohibited. No register operation occurs when both strobes are low.
 
 ### 6.2 Illustrative bus timing waveform
 
-The following waveform shows a write transaction followed by a read transaction.
+The following waveform illustrates the defined single-cycle write and read transactions. Address and write data are stable before the active clock edge. Read data is available before the sampling edge.
 
 ```text
 Time          T0     T1     T2     T3     T4     T5
 
 CLK       ___/‾‾\___/‾‾\___/‾‾\___/‾‾\___/‾‾\___/‾‾\___
 
-ADDR      -------WRITE-----X-------- READ---------------
+ADDR      -------WRITE-----X-------- READ--------------
 
-WR_STB    __________/‾‾‾‾‾‾\_____________________________
+WR_STB    __________/‾‾‾‾‾‾\___________________________
 
-RD_STB    ________________________/‾‾‾‾‾‾\____________
+RD_STB    ________________________/‾‾‾‾‾‾\_____________
 
-WR_DATA   ----X     DATA    X-----------------------------------
+WR_DATA   ----X     DATA    X--------------------------
 
-RD_DATA   -------------------------------X VALID X--------
+RD_DATA   -------------------------------X VALID X-----
 ```
+
+A write is committed on the rising edge while wr_stb is asserted. During a read, rdata is valid before the rising edge at which the master samples it. The read operation and any associated side effect occur on that sampling edge.
+
+The waveform represents the internal register bus and is independent of the serial UART TX/RX timing.
 
 This is an illustrative waveform based on the proposed transaction convention, not a confirmed timing contract. The exact read-data latency and sampling edge remain to be finalised.
 
@@ -245,7 +255,9 @@ The transmit output remains high during loopback, and modem status signals refle
 
 ## 9. Compatibility with the 16550
 
-The intention is to follow the standard 16550 register programming model for the features included in this project.
+The design follows the PC16550D register programming model for the baseline features defined in this specification. The implementation aims to support standard 16550/8250 register access and driver sequences without modification for the implemented feature set.
+
+Compatibility will be evaluated through register-level tests, interrupt-priority tests, FIFO tests, loopback tests and the standard driver sequence in simulation. Any unsupported behaviour or deviation from the PC16550D specification will be documented explicitly in the final compatibility statement.
 
 The required features include:
 
@@ -269,14 +281,13 @@ Therefore, the design should be considered compatible with the required subset o
 
 ## 10. Points to Confirm
 
-A few details from the original specification still need clarification, particularly in light of the reported change to the project scope:
+The following project details are pending confirmation from the project mentors:
 
-1. Whether the original register bus is retained in the software-only version.
-2. The exact read and write transaction timing.
-3. Reset values for DLL, DLM and SCR.
-4. Whether the 100 MHz clock assumption is still relevant.
-5. Which FIFO, interrupt and loopback requirements remain mandatory.
-6. The expected software implementation and verification deliverables.
+1. Exact FPGA development board model and device part number.
+2. Availability and access procedure for an online or remote FPGA board.
+3. Board-specific clock frequency and pin assignments, once the target board is confirmed.
+
+The register reset values, internal register-bus protocol and baseline UART functionality are defined in this specification and will be used for RTL implementation.
 
 ---
 
