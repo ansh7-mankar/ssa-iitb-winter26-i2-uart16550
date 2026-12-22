@@ -168,20 +168,20 @@ For the 100 MHz clock specified in the original project brief, the expected valu
 
 The first two baud rates are the original required hardware test configurations. The 921600 baud case is a stretch goal.
 
-Since the hardware scope has reportedly changed, the relevance of the 100 MHz clock assumption should be confirmed.
-
 ## 6. Register Bus Interface
 
 The original specification describes a synchronous bus for accessing the UART registers.
 
 | Signal | Width | Purpose |
 |---|---:|---|
-| Address | 3 bits | Selects a register |
-| Write Data | 8 bits | Data written to a register |
-| Read Data | 8 bits | Data returned by a register |
-| Write Strobe | 1 bit | Indicates a write operation |
-| Read Strobe | 1 bit | Indicates a read operation |
-| Interrupt | 1 bit | Indicates an enabled pending interrupt |
+| `clk` | 1 bit | System clock |
+| `rst` | 1 bit | Synchronous, active-high reset |
+| `addr` | 3 bits | Selects one of the eight UART register addresses |
+| `wdata` | 8 bits | Data supplied by the master during a write transaction |
+| `rdata` | 8 bits | Data returned by the UART during a read transaction |
+| `wr_stb` | 1 bit | Active-high write strobe; initiates a register write |
+| `rd_stb` | 1 bit | Active-high read strobe; initiates a register read |
+| `interrupt` | 1 bit | Active-high interrupt output indicating an enabled pending interrupt |
 
 ### 6.1 Register bus timing and operation
 
@@ -205,7 +205,7 @@ The UART uses a synchronous, active-high register bus controlled by the system c
 
 Both strobes are active-high. Simultaneous assertion of `wr_stb` and `rd_stb` is prohibited. No register operation occurs when both strobes are low.
 
-### 6.2 Illustrative bus timing waveform
+### 6.2 Register bus timing waveform
 
 The following waveform illustrates the defined single-cycle write and read transactions. Address and write data are stable before the active clock edge. Read data is available before the sampling edge.
 
@@ -228,8 +228,6 @@ RD_DATA   -------------------------------X VALID X-----
 A write is committed on the rising edge while wr_stb is asserted. During a read, rdata is valid before the rising edge at which the master samples it. The read operation and any associated side effect occur on that sampling edge.
 
 The waveform represents the internal register bus and is independent of the serial UART TX/RX timing.
-
-This is an illustrative waveform based on the proposed transaction convention, not a confirmed timing contract. The exact read-data latency and sampling edge remain to be finalised.
 
 ## 7. Interrupt Handling
 
