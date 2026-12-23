@@ -1,5 +1,5 @@
-
 // SPDX-License-Identifier: Apache-2.0
+
 module uart_tx (
     input wire clk,
     input wire rst,
