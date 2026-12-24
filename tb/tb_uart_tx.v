@@ -15,6 +15,12 @@ module tb_uart_tx;
     wire busy;
     wire tx_done;
 
+    integer count = 0;
+    integer i;
+    integer done_count = 0;
+
+    reg [7:0] captured_data = 0;
+
     uart_tx dut (
         .clk(clk),
         .rst(rst),
@@ -31,8 +37,6 @@ module tb_uart_tx;
     always #5 clk = ~clk;
 
     // Generate one tick16x pulse every 16 clock cycles
-    integer count = 0;
-
     always @(posedge clk) begin
         if (rst) begin
             count <= 0;
@@ -46,28 +50,70 @@ module tb_uart_tx;
         end
     end
 
-    initial begin
-        $display("Starting UART TX test");
+    // Count transmission completion pulses
+    always @(posedge clk) begin
+        if (rst)
+            done_count <= 0;
+        else if (tx_done)
+            done_count <= done_count + 1;
+    end
 
-        repeat (3) @(posedge clk);
+    initial begin
+        $display("Starting UART TX self-checking test");
+
+        repeat (3) @(negedge clk);
         rst = 0;
 
-        repeat (2) @(posedge clk);
+        // Start transmission
+        wait(tick16x == 1);
+        @(negedge clk);
         tx_start = 1;
-        @(posedge clk);
+        @(negedge clk);
         tx_start = 0;
 
+        // Check start bit at its midpoint
+        repeat (8) @(posedge tick16x);
+        #1;
+        if (tx !== 1'b0)
+            $fatal(1, "FAIL: Invalid start bit");
+
+        // Sample eight data bits at their midpoints
+        for (i = 0; i < 8; i = i + 1) begin
+            repeat (16) @(posedge tick16x);
+            #1;
+            captured_data[i] = tx;
+        end
+
+        if (captured_data !== tx_data)
+            $fatal(1, "FAIL: Expected data %h, received %h",
+                   tx_data, captured_data);
+
+        // Check stop bit
+        repeat (16) @(posedge tick16x);
+        #1;
+        if (tx !== 1'b1)
+            $fatal(1, "FAIL: Invalid stop bit");
+
         wait(tx_done == 1);
-        $display("TX completed. tx=%b busy=%b", tx, busy);
+        @(negedge clk);
 
-        repeat (5) @(posedge clk);
+        if (busy !== 1'b0)
+            $fatal(1, "FAIL: TX still busy after completion");
 
-        if (busy == 0 && tx == 1)
-            $display("PASS: TX completed and returned to idle.");
-        else
-            $display("FAIL: TX did not return to idle.");
+        if (tx !== 1'b1)
+            $fatal(1, "FAIL: TX did not return to idle");
 
+        if (done_count != 1)
+            $fatal(1, "FAIL: Expected one tx_done pulse, got %0d",
+                   done_count);
+
+        $display("PASS: UART TX transmitted %h correctly", captured_data);
         $finish;
+    end
+
+    initial begin
+        #100000;
+        $fatal(1, "FAIL: Simulation timeout");
     end
 
 endmodule
