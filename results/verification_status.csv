@@ -1,0 +1,15 @@
+Test_ID,Functionality,Status,Evidence
+T01,Reset behaviour,passed,Reset checks
+T02,Register read/write,passed,Register read/write test
+T03,DLAB and divisor latch,passed,Divisor latch checks
+T04,UART initialization,passed,Initialization test
+T05,Transmitter,passed,Basic TX test
+T06,Receiver,passed,Basic RX test
+T07,Parity,passed,Receiver-level parity checks
+T08,Framing and break,verified,Partial error detection checks
+T09,100-byte burst loopback,Passed,100 bytes received with zero errors
+T10,FIFO full and overrun,verified,Standalone FIFO test reported passed
+T11-T15,Interrupts and trigger-level extensions,Not established,No complete verification evidence
+T16,Timing and implementation,Not established,No timing closure report
+STRESS,10000-byte echo at two baud rates,Not established,No confirmed test result
+HARDWARE,Physical FPGA validation,Not performed,No hardware validation evidence
