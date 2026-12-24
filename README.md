@@ -1,71 +1,77 @@
-# ssa-iitb-winter26-i2-uart16550
+# SSA IIT Bombay Winter Project — I-2 UART16550
 
-SSA IIT Bombay Winter Project – I2 UART implementation and specification.
+## Project Overview
 
-## Project Summary
+This project implements a UART using a 16550-style register programming model in Verilog.
 
-This project aims to develop a 16550-compatible UART with 16-byte transmit and receive FIFOs targeting the AMD Zynq-7000 FPGA (XC7Z010-CLG400-1). The implementation will follow the PC16550D register programming model and support configurable baud rates, interrupt handling, serial communication and internal loopback.
+Implemented modules include:
+- Baud-rate generator
+- UART transmitter and receiver
+- 16-byte TX and RX FIFOs
+- Register interface with DLAB support
+- Parity generation and checking
+- Internal loopback
+- Interrupt generation
 
-## Requirements and Tools
+## Tools and Target
 
-| Component | Details |
+| Parameter | Configuration |
 |---|---|
-| FPGA target | XC7Z010-CLG400-1 |
-| Development environment | AMD Vivado ML Standard 2025.2 |
+| FPGA target | AMD Zynq-7000 |
+| Device | `xc7z010clg400-1` |
 | HDL | Verilog |
-| Simulator | Vivado XSim |
-| Host language | Python 3.14.6 |
-| Serial communication library | pySerial 3.5 |
+| Simulator | AMD Vivado XSim |
+| Vivado version | 2025.2 |
+| Clock assumption | 100 MHz |
 
-## Reproducing Results
-
-The basic Day-0 Verilog simulation was performed using Vivado XSim.
-
-The complete project rebuild and simulation commands will be documented here once the RTL and automated testbench flow are established.
-
-## Results
-
-| Verification item | Status |
-|---|---|
-| Vivado installation | Passed |
-| FPGA device recognition | Passed |
-| Basic Verilog compilation | Passed |
-| AND-gate behavioural simulation | Passed |
-| UART functionality | Not yet implemented |
-| UART interrupt verification | Not yet implemented |
-| Timing analysis | Pending |
+The project was developed and verified through simulation. Physical FPGA hardware validation is not claimed.
 
 ## Repository Structure
 
 ```text
 .
-├── spec/
 ├── day0/
-│   ├── DAY0.md
-│   └── screenshots/
-├── README.md
-└── LICENSE
+├── rtl/
+├── tb/
+├── spec/
+├── results/
+├── LICENSE
+└── README.md
 ```
+
+## Verification Status
+
+| Test | Status |
+|---|---|
+| TX basic test | Passed |
+| RX basic test | Passed |
+| FIFO test | Passed |
+| Register read/write | Passed |
+| DLAB and divisor | Passed |
+| Standard initialization | Passed |
+| Single-byte loopback | Passed |
+| Parity checks | Passed |
+| Framing and break integration | Partially verified |
+| 100-byte burst | Pending corrected testbench rerun |
+| Complete 16-test acceptance suite | Not demonstrated |
+| 10,000-byte echo at two baud rates | Not demonstrated |
+| 100 MHz timing closure | Not demonstrated |
+| Physical hardware validation | Not performed |
+
+Only tests with observed successful simulation results are marked as passed.
+
+## Compatibility
+
+The implementation supports a subset of the 16550 register programming model. Complete compatibility with an unmodified PC16550D driver has not been demonstrated. Unsupported and unverified behaviour is not claimed.
+
+## Reproducing Simulations
+
+Open the project in AMD Vivado, add the files under `rtl/` as design sources and the required testbench under `tb/` as simulation sources. Select the relevant testbench and run behavioral simulation using XSim.
 
 ## Licence
 
-- Source code, RTL, scripts and testbenches: Apache License 2.0.
-- Project specification, report and figures: Creative Commons Attribution 4.0 (CC BY 4.0).
-- Third-party materials retain their original licences.
-
-## Demo
-
-No UART demonstration is available yet. The demonstration link will be added after implementation and verification.
+RTL, scripts and testbenches are provided under Apache License 2.0. Project-authored documentation and specification are provided under CC BY 4.0.
 
 ## AI Use Disclosure
 
-AI tools, including ChatGPT, are being used as supplementary assistance during project preparation and development.
-
-The assistance included:
-
-- Understanding project requirements and the 16550 UART architecture.
-- Reviewing and refining the project specification.
-- Troubleshooting Vivado setup and simulation issues.
-- Assisting with documentation and repository organisation.
-
-All AI-generated technical suggestions are reviewed and checked against the project handbook, relevant datasheets and simulation results. Design decisions, RTL implementation, verification and final technical conclusions remain the responsibility of the project author.
+AI assistance was used for specification interpretation, RTL development, testbench development, debugging and documentation. The project author is responsible for reviewing and validating the submitted work.
