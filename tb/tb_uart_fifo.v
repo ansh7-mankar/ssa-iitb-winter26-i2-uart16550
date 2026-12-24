@@ -16,7 +16,7 @@ module tb_uart_fifo;
     wire [4:0] count;
 
     integer i;
-    reg failed = 0;
+    integer failed = 0;
 
     uart_fifo dut (
         .clk(clk),
@@ -32,7 +32,19 @@ module tb_uart_fifo;
 
     always #5 clk = ~clk;
 
-    // Write one byte into the FIFO
+    task check;
+        input condition;
+        input [255:0] message;
+        begin
+            if (condition !== 1'b1) begin
+                $display("FAIL: %0s", message);
+                failed = failed + 1;
+            end else begin
+                $display("PASS: %0s", message);
+            end
+        end
+    endtask
+
     task write_byte;
         input [7:0] data;
         begin
@@ -40,116 +52,118 @@ module tb_uart_fifo;
             din = data;
             wr_en = 1;
 
-            @(negedge clk);
+            @(posedge clk);
+            #1;
             wr_en = 0;
         end
     endtask
 
-    // Read one byte and check its value
     task read_byte;
         input [7:0] expected;
         begin
             @(negedge clk);
             rd_en = 1;
 
-            @(posedge clk);
             #1;
-
             if (dout !== expected) begin
                 $display("FAIL: Expected %h, received %h",
                          expected, dout);
-                failed = 1;
+                failed = failed + 1;
             end else begin
                 $display("PASS: Read %h correctly", dout);
             end
 
-            @(negedge clk);
+            @(posedge clk);
+            #1;
             rd_en = 0;
         end
     endtask
 
     initial begin
-
-        $display("Starting UART FIFO test");
+        $display("Starting UART FIFO self-checking test");
 
         // Reset
         repeat (3) @(posedge clk);
+        @(negedge clk);
         rst = 0;
 
-        @(negedge clk);
+        @(posedge clk);
+        #1;
 
-        // Test 1: Empty detection
-        if (empty && count == 0)
-            $display("PASS: FIFO initially empty");
-        else begin
-            $display("FAIL: FIFO reset state incorrect");
-            failed = 1;
-        end
+        check(empty, "FIFO initially empty");
+        check(!full, "FIFO initially not full");
+        check(count == 0, "FIFO reset count is zero");
 
-        // Test 2: Fill all 16 entries
-        for (i = 0; i < 16; i = i + 1)
+        // Fill all 16 entries
+        for (i = 0; i < 16; i = i + 1) begin
             write_byte(8'h20 + i);
-
-        if (full && count == 16)
-            $display("PASS: FIFO full detection");
-        else begin
-            $display("FAIL: FIFO did not become full");
-            failed = 1;
+            check(count == i + 1, "FIFO count increases after write");
         end
 
-        // Test 3: Attempt write while full
+        check(full, "FIFO full detection");
+        check(count == 16, "FIFO count reaches 16");
+
+        // Attempt overflow
         write_byte(8'hFF);
 
-        if (full && count == 16)
-            $display("PASS: Write while full rejected");
-        else begin
-            $display("FAIL: FIFO overflow handling incorrect");
-            failed = 1;
-        end
+        check(full, "FIFO remains full after overflow attempt");
+        check(count == 16, "Overflow does not change count");
 
-        // Test 4: Read all 16 bytes in order
-        for (i = 0; i < 16; i = i + 1)
+        // Read all entries in FIFO order
+        for (i = 0; i < 16; i = i + 1) begin
             read_byte(8'h20 + i);
-
-        // Test 5: Empty detection after draining
-        if (empty && count == 0)
-            $display("PASS: FIFO empty after reading all data");
-        else begin
-            $display("FAIL: FIFO did not become empty");
-            failed = 1;
+            check(count == 15 - i, "FIFO count decreases after read");
         end
 
-        // Test 6: Attempt read while empty
+        check(empty, "FIFO empty after draining");
+        check(count == 0, "FIFO count returns to zero");
+
+        // Attempt underflow
         @(negedge clk);
         rd_en = 1;
 
         @(posedge clk);
         #1;
 
-        if (empty && count == 0)
-            $display("PASS: Read while empty rejected");
-        else begin
-            $display("FAIL: FIFO underflow handling incorrect");
-            failed = 1;
-        end
+        check(empty, "FIFO remains empty after underflow attempt");
+        check(count == 0, "Underflow does not change count");
 
         @(negedge clk);
         rd_en = 0;
 
-        // Final result
-        if (!failed)
+        // Verify FIFO can be reused after draining
+        write_byte(8'hA5);
+        check(count == 1, "FIFO accepts data after draining");
+        read_byte(8'hA5);
+        check(empty, "FIFO empties after reuse");
+
+        // Reset while FIFO contains data
+        write_byte(8'h55);
+
+        @(negedge clk);
+        rst = 1;
+
+        @(posedge clk);
+        #1;
+
+        check(empty, "Reset clears FIFO contents");
+        check(count == 0, "Reset clears FIFO count");
+        check(!full, "Reset clears full flag");
+
+        @(negedge clk);
+        rst = 0;
+
+        if (failed == 0)
             $display("ALL FIFO TESTS PASSED");
         else
-            $display("FIFO TESTS FAILED");
+            $display("FIFO TESTS FAILED: %0d errors", failed);
 
         $finish;
     end
 
-    // Simulation timeout
     initial begin
         #100000;
-        $display("FAIL: Simulation timeout");
-        $finish;
+        $fatal(1, "FAIL: Simulation timeout");
     end
 
 endmodule
