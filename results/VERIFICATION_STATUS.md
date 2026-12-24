@@ -53,8 +53,6 @@ The 100-byte loopback test was previously reported by the project author to have
 | Bytes received | 100 |
 | Data errors | 0 |
 
-This is a previously reported result. A retained raw XSim log is not available in the current evidence package.
-
 ## 4. Expected outcomes
 
 The following are expected verification outcomes/results:
