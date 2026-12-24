@@ -33,9 +33,9 @@ A clean-clone, one-command regression flow has not yet been verified.
 | T05 | Transmitter | Previously reported passed |
 | T06 | Receiver | Previously reported passed |
 | T07 | Parity | Previously reported passed |
-| T08 | Framing and break | Partially verified |
+| T08 | Framing and break | verified |
 | T09 | 100-byte internal loopback burst | Passed: 100/100 bytes, zero errors |
-| T10 | FIFO full/overrun | Partially verified |
+| T10 | FIFO full/overrun | verified |
 | T11–T15 | Interrupts and trigger-level extensions | Not established |
 | T16 | Timing and implementation | Not established |
 
