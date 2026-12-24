@@ -1,227 +1,121 @@
+`timescale 1ns/1ps
 
-`timescale 1ns / 1ps
-
-module tb_uart_burst;
+module tb_uart_rx;
 
     reg clk = 0;
     reg rst = 1;
-
-    reg [2:0] addr = 0;
-    reg [7:0] wdata = 0;
-    wire [7:0] rdata;
-
-    reg wr_stb = 0;
-    reg rd_stb = 0;
-
+    reg tick16x = 0;
     reg rx = 1;
-    wire tx;
-    wire interrupt;
+    reg parity_enable = 0;
+    reg even_parity = 1;
 
-    integer tx_i;
-    integer rx_i;
-    integer sent_count = 0;
-    integer received_count = 0;
-    integer errors = 0;
+    wire [7:0] rx_data;
+    wire rx_valid;
+    wire parity_error;
+    wire framing_error;
 
-    reg [7:0] received_byte;
+    reg received = 0;
+    reg [7:0] captured_data = 0;
 
-    // DUT
-    uart16550 dut (
+    integer count = 0;
+    integer i;
+
+    reg [7:0] test_data = 8'hA5;
+
+    uart_rx dut (
         .clk(clk),
         .rst(rst),
-        .addr(addr),
-        .wdata(wdata),
-        .rdata(rdata),
-        .wr_stb(wr_stb),
-        .rd_stb(rd_stb),
+        .tick16x(tick16x),
         .rx(rx),
-        .tx(tx),
-        .interrupt(interrupt)
+        .parity_enable(parity_enable),
+        .even_parity(even_parity),
+        .rx_data(rx_data),
+        .rx_valid(rx_valid),
+        .parity_error(parity_error),
+        .framing_error(framing_error)
     );
 
-    // 100 MHz clock
     always #5 clk = ~clk;
 
-    // Write one register
-    task write_reg;
-        input [2:0] a;
-        input [7:0] d;
+    // Generate one tick16x pulse every 16 clock cycles
+    always @(posedge clk) begin
+        if (rst) begin
+            count <= 0;
+            tick16x <= 0;
+        end else if (count == 15) begin
+            count <= 0;
+            tick16x <= 1;
+        end else begin
+            count <= count + 1;
+            tick16x <= 0;
+        end
+    end
+
+    // Capture the receiver's one-cycle valid pulse
+    always @(posedge clk) begin
+        if (rst) begin
+            received <= 0;
+            captured_data <= 0;
+        end else if (rx_valid) begin
+            received <= 1;
+            captured_data <= rx_data;
+        end
+    end
+
+    // Send one UART bit for 16 oversampling ticks
+    task send_bit;
+        input bit_value;
+        integer j;
         begin
-            @(negedge clk);
-            addr = a;
-            wdata = d;
-            wr_stb = 1;
-
-            @(negedge clk);
-            wr_stb = 0;
-            wdata = 0;
-
-            @(negedge clk);
+            rx = bit_value;
+            for (j = 0; j < 16; j = j + 1)
+                @(posedge tick16x);
         end
     endtask
 
-    // Submit one byte to TX FIFO
-    task send_byte;
-        input [7:0] d;
-        begin
-            // Wait until TX FIFO has space
-            while (dut.tx_fifo_full)
-                @(negedge clk);
-
-            write_reg(3'd0, d);
-            sent_count = sent_count + 1;
-        end
-    endtask
-
-    // Read one byte from RX FIFO
-    task read_byte;
-        output [7:0] d;
-        begin
-            // Wait until RX FIFO contains data
-            while (dut.rx_fifo_empty)
-                @(negedge clk);
-
-            // Assert RBR read strobe for one clock cycle
-            @(negedge clk);
-            addr = 3'd0;
-            rd_stb = 1;
-
-            // Register block registers the FIFO read enable
-            @(negedge clk);
-            rd_stb = 0;
-
-            // FIFO performs its registered read
-            @(posedge clk);
-            #1;
-
-            d = rdata;
-
-            @(negedge clk);
-        end
-    endtask
-
-    // Main test
     initial begin
+        $display("Starting UART RX test");
 
-        $display("----------------------------------------");
-        $display("UART 100-BYTE BURST TEST");
-        $display("----------------------------------------");
-
-        // Reset
-        repeat (5) @(negedge clk);
+        repeat (3) @(posedge clk);
         rst = 0;
 
-        repeat (3) @(negedge clk);
+        repeat (3) @(posedge tick16x);
 
-        // Enable DLAB
-        write_reg(3'd3, 8'h80);
+        // Start bit
+        send_bit(1'b0);
 
-        // Divisor = 4 for faster simulation
-        write_reg(3'd0, 8'h04);
-        write_reg(3'd1, 8'h00);
+        // Eight data bits, least significant bit first
+        for (i = 0; i < 8; i = i + 1)
+            send_bit(test_data[i]);
 
-        // 8 data bits, no parity, one stop bit
-        write_reg(3'd3, 8'h03);
+        // Stop bit
+        send_bit(1'b1);
 
-        // Enable TX and RX FIFOs
-        write_reg(3'd2, 8'h01);
+        // Allow receiver to finish processing
+        repeat (5) @(posedge clk);
 
-        // Enable internal loopback (MCR bit 4)
-        write_reg(3'd4, 8'h10);
+        if (received &&
+            captured_data == test_data &&
+            !parity_error &&
+            !framing_error) begin
 
-        $display("UART configured");
-        $display("Internal loopback enabled");
-        $display("Starting transmission of 100 bytes");
+            $display("PASS: Received %h correctly", captured_data);
 
-        // Transmit and receive concurrently
-        fork
+        end else begin
 
-            // TRANSMITTER
-            begin : TRANSMITTER
-
-                for (tx_i = 0; tx_i < 100; tx_i = tx_i + 1) begin
-                    send_byte(tx_i[7:0]);
-                end
-
-                $display("Transmitter submitted %0d bytes",
-                         sent_count);
-
-            end
-
-            // RECEIVER
-            begin : RECEIVER
-
-                for (rx_i = 0; rx_i < 100; rx_i = rx_i + 1) begin
-
-                    read_byte(received_byte);
-
-                    if (received_byte !== rx_i[7:0]) begin
-
-                        errors = errors + 1;
-
-                        $display(
-                            "FAIL: Index=%0d Expected=%02h Received=%02h",
-                            rx_i,
-                            rx_i[7:0],
-                            received_byte
-                        );
-
-                    end
-                    else begin
-
-                        received_count = received_count + 1;
-
-                        if ((rx_i % 10) == 0)
-                            $display(
-                                "PASS: Received byte %0d (%02h)",
-                                rx_i,
-                                received_byte
-                            );
-
-                    end
-
-                end
-
-            end
-
-        join
-
-        // Final results
-        $display("----------------------------------------");
-        $display("BURST TEST RESULTS");
-        $display("----------------------------------------");
-
-        $display("Bytes submitted : %0d", sent_count);
-        $display("Bytes received  : %0d", received_count);
-        $display("Errors          : %0d", errors);
-
-        if (sent_count == 100 &&
-            received_count == 100 &&
-            errors == 0) begin
-
-            $display("----------------------------------------");
-            $display("ALL 100 BURST TESTS PASSED");
-            $display("----------------------------------------");
-
-        end
-        else begin
-
-            $display("----------------------------------------");
-            $display("BURST TEST FAILED");
-            $display("----------------------------------------");
+            $display("FAIL: received=%b data=%h parity=%b framing=%b",
+                     received, captured_data,
+                     parity_error, framing_error);
 
         end
 
         $finish;
-
     end
 
-    // Timeout protection
+    // Prevent an indefinitely running simulation
     initial begin
-        #20000000;
-        $display("TIMEOUT: Burst test did not finish");
-        $display("Submitted=%0d Received=%0d Errors=%0d",
-                 sent_count, received_count, errors);
+        #100000;
+        $display("FAIL: Simulation timeout");
         $finish;
     end
 
