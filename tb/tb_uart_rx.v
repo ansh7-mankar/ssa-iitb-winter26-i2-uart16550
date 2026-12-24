@@ -1,3 +1,4 @@
+
 `timescale 1ns/1ps
 
 module tb_uart_rx;
@@ -14,11 +15,11 @@ module tb_uart_rx;
     wire parity_error;
     wire framing_error;
 
-    reg received = 0;
+    integer valid_count = 0;
     reg [7:0] captured_data = 0;
 
-    integer count = 0;
     integer i;
+    integer j;
 
     reg [7:0] test_data = 8'hA5;
 
@@ -40,83 +41,75 @@ module tb_uart_rx;
     // Generate one tick16x pulse every 16 clock cycles
     always @(posedge clk) begin
         if (rst) begin
-            count <= 0;
+            j <= 0;
             tick16x <= 0;
-        end else if (count == 15) begin
-            count <= 0;
+        end else if (j == 15) begin
+            j <= 0;
             tick16x <= 1;
         end else begin
-            count <= count + 1;
+            j <= j + 1;
             tick16x <= 0;
         end
     end
 
-    // Capture the receiver's one-cycle valid pulse
+    // Count and capture every receive event
     always @(posedge clk) begin
         if (rst) begin
-            received <= 0;
+            valid_count <= 0;
             captured_data <= 0;
         end else if (rx_valid) begin
-            received <= 1;
+            valid_count <= valid_count + 1;
             captured_data <= rx_data;
         end
     end
 
-    // Send one UART bit for 16 oversampling ticks
     task send_bit;
         input bit_value;
-        integer j;
+        integer k;
         begin
             rx = bit_value;
-            for (j = 0; j < 16; j = j + 1)
-                @(posedge tick16x);
+            repeat (16) @(posedge tick16x);
         end
     endtask
 
     initial begin
-        $display("Starting UART RX test");
+        $display("Starting UART RX self-checking test");
 
         repeat (3) @(posedge clk);
         rst = 0;
 
         repeat (3) @(posedge tick16x);
 
-        // Start bit
         send_bit(1'b0);
 
-        // Eight data bits, least significant bit first
         for (i = 0; i < 8; i = i + 1)
             send_bit(test_data[i]);
 
-        // Stop bit
         send_bit(1'b1);
 
-        // Allow receiver to finish processing
         repeat (5) @(posedge clk);
 
-        if (received &&
-            captured_data == test_data &&
-            !parity_error &&
-            !framing_error) begin
+        if (valid_count != 1)
+            $fatal(1, "FAIL: Expected 1 receive event, got %0d",
+                   valid_count);
 
-            $display("PASS: Received %h correctly", captured_data);
+        if (captured_data !== test_data)
+            $fatal(1, "FAIL: Expected %h, received %h",
+                   test_data, captured_data);
 
-        end else begin
+        if (parity_error !== 1'b0)
+            $fatal(1, "FAIL: Unexpected parity error");
 
-            $display("FAIL: received=%b data=%h parity=%b framing=%b",
-                     received, captured_data,
-                     parity_error, framing_error);
+        if (framing_error !== 1'b0)
+            $fatal(1, "FAIL: Unexpected framing error");
 
-        end
-
+        $display("PASS: UART RX received %h correctly", captured_data);
         $finish;
     end
 
-    // Prevent an indefinitely running simulation
     initial begin
         #100000;
-        $display("FAIL: Simulation timeout");
-        $finish;
+        $fatal(1, "FAIL: Simulation timeout");
     end
 
 endmodule
