@@ -32,19 +32,42 @@ It should be described as a **16550-oriented implementation**, not as a fully ce
 
 Any unsupported behaviour or deviation must be documented in `spec/I2_UART_Specification.md`.
 
-## 4. Timing and Hardware Validation
+## 4. Verification Results
+
+| Test | Functionality | Result |
+|---|---|---|
+| T01–T04 | Reset, register access, DLAB and initialization | passed |
+| T05–T07 | TX, RX and parity | passed |
+| T08 | Framing and break detection | Partially verified |
+| T09 | 100-byte burst loopback | passed |
+| T10 | FIFO full and overrun | Partially verified |
+| T11–T15 | Trigger levels, FIFO reset, interrupts and loopback cases | Not established |
+| T16 | Random stress and timing-related acceptance | Not established |
+
+### T09: Burst loopback result
+
+A 100-byte burst was tested using internal loopback.
+
+| Metric | Result |
+|---|---:|
+| Bytes submitted | 100 |
+| Bytes received | 100 |
+| Errors | 0 |
+| Outcome | PASS |
+
+Vivado XSim reported:
+
+`ALL 100 BURST TESTS PASSED`
+
+The raw console transcript was not retained.
+
+The complete T01–T16 regression and the required 10,000-byte test have not been established. These results must not be interpreted as a full acceptance-test pass.
+
+## 5. Timing and Hardware Validation
 
 The target clock requirement is 100 MHz. Timing closure, post-implementation setup/hold results and the unconstrained-path check have not been established.
 
 No physical FPGA board was available for this project. Consequently, the 10,000-byte hardware echo test at 115200 and 230400 baud, and the ILA waveform comparison, were not performed.
-
-## 5. Comparison with OpenTitan UART
-
-The OpenTitan UART is a useful reference for understanding a modern UART peripheral, but it is not a 16550-compatible implementation. It uses its own register map and different FIFO capacities: 64 bytes for receive and 32 bytes for transmit. The project specification instead requires the 16550 register convention and 16-byte FIFOs.
-
-The main distinction is therefore compatibility. A 16550-oriented peripheral aims to support established 8250/16550 software conventions, including DLAB-based divisor access and familiar register offsets. OpenTitan provides a different peripheral interface and software driver model through its DIF library.
-
-Neither design should be considered interchangeable without adapting the software interface. The 16550 register map is the relevant compatibility target for this project.
 
 ## 6. Limitations and Lessons
 
