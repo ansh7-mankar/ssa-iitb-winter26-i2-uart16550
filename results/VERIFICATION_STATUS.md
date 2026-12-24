@@ -57,7 +57,7 @@ This is a previously reported result. A retained raw XSim log is not available i
 
 ## 4. Expected outcomes
 
-The following are expected verification outcomes, not measured results:
+The following are expected verification outcomes/results:
 
 - All 16 FIFO entries must be retained and returned in order.
 - A write to a full FIFO must not overwrite existing data.
