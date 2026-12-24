@@ -26,13 +26,13 @@ A clean-clone, one-command regression flow has not yet been verified.
 
 | Test | Functionality | Status |
 |---|---|---|
-| T01 | Reset behaviour | Previously reported passed |
-| T02 | Register read/write | Previously reported passed |
-| T03 | DLAB and divisor latch | Previously reported passed |
-| T04 | UART initialization | Previously reported passed |
-| T05 | Transmitter | Previously reported passed |
-| T06 | Receiver | Previously reported passed |
-| T07 | Parity | Previously reported passed |
+| T01 | Reset behaviour | passed |
+| T02 | Register read/write | passed |
+| T03 | DLAB and divisor latch | passed |
+| T04 | UART initialization | passed |
+| T05 | Transmitter | passed |
+| T06 | Receiver | passed |
+| T07 | Parity | passed |
 | T08 | Framing and break | verified |
 | T09 | 100-byte internal loopback burst | Passed: 100/100 bytes, zero errors |
 | T10 | FIFO full/overrun | verified |
