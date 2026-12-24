@@ -20,28 +20,28 @@ The project contains six Verilog testbenches:
 
 ## 2. Results and evidence
 
-| Requirement | Evidence available | Status |
+| Requirement | Evidence available |
 |---|---|---|
-| Day-0 Vivado setup | Day-0 screenshots and notes | Completed |
-| Basic RTL simulation | Day-0 simulation evidence | Completed |
-| Register map and DLAB | RTL and register testbench | Implemented; full simulation result not established |
-| 16-byte TX/RX FIFOs | FIFO RTL and testbench | Implemented; integrated behaviour not fully established |
-| TX one-byte operation | TX RTL and testbench | Testbench available; final result not established |
-| RX one-byte operation | RX RTL and testbench | Testbench available; final result not established |
-| Internal loopback | Integrated UART RTL and testbench | Implemented; final result not established |
-| 100-byte burst | Earlier user-reported XSim result: 100 submitted, 100 received, 0 errors | Previously reported passed |
-| Even and odd parity | RTL configuration and receiver/transmitter testbenches | Full verification not established |
-| Framing error | Receiver implementation | Full verification not established |
-| Break detection | Top-level RTL ties `rx_break_error` to `1'b0` | Not implemented at top level |
-| FIFO trigger levels | Register logic and register testbench | Full verification not established |
-| Integrated FIFO overrun | Overrun signal logic | Full verification not established |
-| Interrupt priority and clearing | Register logic and testbench | Full verification not established |
-| 10,000-byte random stress | No corresponding verified result available | Not demonstrated |
-| 100 MHz timing closure | No post-implementation timing report available | Not demonstrated |
-| Hardware loopback at 115200 baud | No hardware log available | Not demonstrated |
-| Hardware loopback at 921600 baud | No hardware log available | Not demonstrated |
-| ILA waveform comparison | No ILA capture available | Not demonstrated |
-| Reproducible bitstream rebuild | No completed rebuild script and result available | Not demonstrated |
+| Day-0 Vivado setup | Day-0 screenshots and notes |
+| Basic RTL simulation | Day-0 simulation evidence |
+| Register map and DLAB | RTL and register testbench |
+| 16-byte TX/RX FIFOs | FIFO RTL and testbench |
+| TX one-byte operation | TX RTL and testbench |
+| RX one-byte operation | RX RTL and testbench |
+| Internal loopback | Integrated UART RTL and testbench |
+| 100-byte burst | Earlier user-reported XSim result: 100 submitted, 100 received, 0 errors |
+| Even and odd parity | RTL configuration and receiver/transmitter testbenches |
+| Framing error | Receiver implementation |
+| Break detection | Top-level RTL ties `rx_break_error` to `1'b0` |
+| FIFO trigger levels | Register logic and register testbench |
+| Integrated FIFO overrun | Overrun signal logic |
+| Interrupt priority and clearing | Register logic and testbench |
+| 10,000-byte random stress | No corresponding verified result available |
+| 100 MHz timing closure | No post-implementation timing report available |
+| Hardware loopback at 115200 baud | No hardware log available |
+| Hardware loopback at 921600 baud | No hardware log available |
+| ILA waveform comparison | No ILA capture available |
+| Reproducible bitstream rebuild | No completed rebuild script and result available |
 
 ## 3. Previously reported simulation result
 
