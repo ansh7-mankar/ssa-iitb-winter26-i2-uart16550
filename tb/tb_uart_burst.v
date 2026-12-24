@@ -71,23 +71,19 @@ module tb_uart_burst;
     task read_byte;
     output [7:0] d;
     begin
-        // Wait for received data.
         while (dut.rx_fifo_empty)
             @(negedge clk);
 
-        // Request an RBR read.
         @(negedge clk);
         addr = 3'd0;
-        rd_stb = 1;
+        rd_stb = 1'b1;
 
-        // First clock: register block asserts rx_fifo_rd_en.
-        // Second clock: RX FIFO updates its registered dout.
-        repeat (2) @(negedge clk);
+        @(negedge clk);
+        rd_stb = 1'b0;
 
-        // Now the FIFO output contains the byte just removed.
+        @(posedge clk);
+        #1;
         d = rdata;
-
-        rd_stb = 0;
 
         @(negedge clk);
     end
