@@ -72,14 +72,3 @@ For a 100 MHz input clock:
 The first two configurations are the principal baud-rate
 targets. The 921600 baud configuration is additionally
 documented as a higher-speed configuration.
-
-## Running the Available Transmitter Test
-
-The transmitter testbench can be compiled using Icarus Verilog.
-
-From the repository root, with Icarus Verilog installed:
-
-```powershell
-mkdir build -Force
-iverilog -g2012 -s tb_uart_tx -o build/tb_uart_tx.vvp rtl/uart_tx.v tb/tb_uart_tx.v
-vvp build/tb_uart_tx.vvp
