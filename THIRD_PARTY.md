@@ -15,8 +15,6 @@ The project RTL and testbenches are maintained in this repository. External tool
 |---|---|---|
 | AMD Vivado ML Standard 2025.2 | FPGA development, synthesis and implementation | AMD proprietary software |
 | AMD XSim | Verilog simulation | AMD proprietary software |
-| Icarus Verilog | Optional Verilog compilation and simulation | GNU GPL |
-| GTKWave | Optional simulation waveform inspection | GNU GPL |
 
 The availability and use of third-party tools are subject to their respective licensing terms.
 
